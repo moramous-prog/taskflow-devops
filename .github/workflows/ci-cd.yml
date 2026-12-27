@@ -3,8 +3,18 @@ name: CI/CD TaskFlow
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "livrables/**"
+      - "rapport/**"
+      - "**.md"
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "livrables/**"
+      - "rapport/**"
+      - "**.md"
   workflow_dispatch:
 
 permissions:

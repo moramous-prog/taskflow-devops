@@ -234,11 +234,11 @@ Toutes les captures commentées figurent dans le rapport (`livrables/`) et dans 
 | 6 | `3f88dc5` — `ci: pipeline GitHub Actions (lint, tests PostgreSQL, scan Trivy, push GHCR)` | Jobs CI + publication |
 | 7 | `d04a096` — `ci(cd): déploiement continu sur runner self-hosted` | Job deploy + guide runner |
 | 8 | `09e16d2` — `ci: ne déclencher le pipeline que sur les changements de code` | Optimisation des déclencheurs (`paths-ignore`) ; run #3 vert (4 min 35 s) |
-| 9 | `71c43f3` - `docs: README, captures commentées et guide de déploiement` | Documentation et captures |
+| 9 | `c2bf2ca` - `docs: README, captures commentées et guide de déploiement` | Documentation et captures |
 | 10 | `docs(rapport): générateur et rapport final` | Rapport `.docx` / `.pdf` |
 
 ---
 
 ## 10. Auteur
 
-**Chayma Alabdi** — Master IGov, module Ingénierie DevOps (2026-2027).
+**moramous-prog** — Master IGov, module Ingénierie DevOps (2026-2027).

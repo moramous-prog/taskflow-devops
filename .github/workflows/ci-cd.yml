@@ -176,3 +176,65 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    name: "5. Déploiement (runner self-hosted)"
+    runs-on: [self-hosted, Windows, X64, taskflow-deploy]
+    needs: publish
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    environment:
+      name: production
+      url: http://localhost:8010
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      - name: Se connecter à GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Préparer le fichier de déploiement
+        shell: pwsh
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD || 'taskflow_dev_password' }}
+        run: |
+          Set-Content -Path .env.deploy -Encoding utf8NoBOM -Value @(
+            "IMAGE_TAG=${{ env.IMAGE_NAME }}:sha-${{ github.sha }}",
+            "POSTGRES_USER=taskflow",
+            "POSTGRES_PASSWORD=$env:POSTGRES_PASSWORD",
+            "POSTGRES_DB=taskflow",
+            "APP_PORT=8010"
+          )
+
+      - name: Tirer l'image et redémarrer la stack
+        shell: pwsh
+        run: |
+          docker compose -f docker-compose.prod.yml --env-file .env.deploy pull app
+          docker compose -f docker-compose.prod.yml --env-file .env.deploy up -d --remove-orphans
+
+      - name: Smoke test (santé de l'application)
+        shell: pwsh
+        run: |
+          $url = "http://localhost:8010/health"
+          $healthy = $false
+          for ($i = 0; $i -lt 20; $i++) {
+            try {
+              $response = Invoke-RestMethod -Uri $url -TimeoutSec 3
+              if ($response.status -eq "ok") { $healthy = $true; break }
+            } catch {
+              Start-Sleep -Seconds 3
+            }
+          }
+          if (-not $healthy) {
+            docker compose -f docker-compose.prod.yml --env-file .env.deploy logs app --tail 50
+            throw "Smoke test échoué : $url ne répond pas correctement"
+          }
+          Write-Host "Application déployée et en bonne santé : $url"
+
+      - name: État des conteneurs
+        if: always()
+        shell: pwsh
+        run: docker compose -f docker-compose.prod.yml --env-file .env.deploy ps
